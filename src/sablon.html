@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banka kampanya dashboard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f4f1;color:#0b0b0b;font:14px system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font-size:21px;margin:0 0 4px}h2{font-size:14px;margin:0 0 10px}
+p{margin:0;color:#52514e}.row{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.card{background:#fcfcfb;border:1px solid #e3e2dc;border-radius:10px;padding:14px;flex:1 1 320px;min-width:0}
+.kpi{flex:1 1 150px}.kpi b{display:block;font-size:26px}
+label{display:flex;flex-direction:column;font-size:12px;color:#52514e;flex:1 1 140px}select{padding:7px;font:inherit}
+.bar{display:grid;grid-template-columns:105px 1fr 112px;gap:8px;align-items:center;margin:5px 0;font-size:12.5px}
+.bar i{display:block;height:15px;background:#2a78d6;border-radius:0 4px 4px 0}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}.bar small{color:#77766f}
+li{margin:6px 0}
+</style></head><body><main>
+<h1>Banka telefon kampanyası</h1>
+<p>UCI Bank Marketing · 2008–2010 (yıl, veri sırasından türetildi) · Çubuk: dönüşüm, parantez: müşteri sayısı</p>
+<div class="row" id="filtre"></div><div class="row" id="kpi"></div><div class="row" id="grafik"></div>
+<div class="row"><div class="card"><h2>Model skoruna göre dönüşüm (test dönemi, filtrelerden etkilenmez)</h2><div id="model"></div>
+<p>Dilim 1 = en yüksek skorlu %10. İlk %20 satışların %39,4'ünü kapsıyor.</p></div>
+<div class="card"><h2>Öne çıkan içgörüler (tüm veri)</h2><ul>
+<li>Dönüşüm %4,8 (2008) → %52,1 (2010). Dönemler karıştırılarak yorum yapılmamalı.</li>
+<li>Önceki kampanyada alanların %65,1'i yine alıyor: ilk aranacak grup.</li>
+<li>4. ve sonraki aramalar eforun %26,5'i. 3 arama sınırı A/B testiyle denenmeli.</li>
+<li>Yüksek skorlu %20 aranırsa satışların %39,4'ü kapsanıyor (rastgele: %20).</li></ul></div></div>
+<script>
+const KUP=__KUP__, DILIM=__DILIM__;
+const F={yil:"Yıl",contact:"Kanal",poutcome:"Önceki sonuç",yas:"Yaş",job:"Meslek"};
+const AD={cellular:"Cep",telephone:"Sabit hat",success:"Başarılı",failure:"Başarısız",nonexistent:"Yok"};
+const ad=v=>AD[v]||v, say=v=>v.toLocaleString("tr-TR"), yz=v=>"%"+v.toLocaleString("tr-TR",{maximumFractionDigits:1,minimumFractionDigits:1});
+const filtre=document.getElementById("filtre");
+for(const k in F){const l=document.createElement("label");l.textContent=F[k];const s=document.createElement("select");s.id=k;
+ s.add(new Option("Tümü",""));[...new Set(KUP.map(r=>String(r[k])))].sort().forEach(v=>s.add(new Option(ad(v),v)));
+ s.onchange=ciz;l.append(s);filtre.append(l)}
+function bar(etiket,oran,n,max){return `<div class="bar" title="${etiket}: ${yz(oran)}, ${say(n)} müşteri"><span>${etiket}</span><span><i style="width:${max?100*oran/max:0}%"></i></span><span>${yz(oran)} <small>(${say(n)})</small></span></div>`}
+function ciz(){
+ const d=KUP.filter(r=>Object.keys(F).every(k=>{const v=document.getElementById(k).value;return !v||String(r[k])===v}));
+ const top=a=>d.reduce((t,r)=>t+r[a],0), n=top("n"), s=top("s"), c=top("c");
+ document.getElementById("kpi").innerHTML=[["Müşteri",say(n)],["Satış",say(s)],["Dönüşüm",n?yz(100*s/n):"–"],["Toplam arama",say(c)],["Satış başına arama",s?(c/s).toLocaleString("tr-TR",{maximumFractionDigits:1}):"–"]]
+  .map(([a,b])=>`<div class="card kpi"><p>${a}</p><b>${b}</b></div>`).join("");
+ document.getElementById("grafik").innerHTML=[["yil","Yıl"],["ara","Müşteri başına arama sayısı"],["poutcome","Önceki kampanya sonucu"],["contact","Kanal"],["yas","Yaş"],["job","Meslek"]].map(([k,baslik])=>{
+  const g={};d.forEach(r=>{const x=g[r[k]]??=[0,0];x[0]+=r.n;x[1]+=r.s});
+  let e=Object.entries(g).map(([v,[n,s]])=>[v,100*s/n,n]).sort((a,b)=>k==="job"?b[1]-a[1]:a[0].localeCompare(b[0]));
+  const max=Math.max(...e.map(x=>x[1]),0);
+  return `<div class="card"><h2>${baslik}</h2>${e.map(x=>bar(ad(x[0]),x[1],x[2],max)).join("")||"<p>Bu seçimde kayıt yok.</p>"}</div>`}).join("");
+}
+const mx=Math.max(...DILIM.map(x=>+x.donusum));
+document.getElementById("model").innerHTML=DILIM.map(x=>bar("Dilim "+x.dilim,+x.donusum,+x.musteri,mx)).join("");
+ciz();
+</script></main></body></html>

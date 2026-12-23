@@ -1,0 +1,7 @@
+Musteri = COUNTROWS ( kampanya_powerbi )
+Satis = SUM ( kampanya_powerbi[satis] )
+Donusum % = DIVIDE ( [Satis], [Musteri] )
+Toplam Arama = SUM ( kampanya_powerbi[campaign] )
+Arama / Satis = DIVIDE ( [Toplam Arama], [Satis] )
+Genel Donusum % = CALCULATE ( [Donusum %], REMOVEFILTERS ( kampanya_powerbi ) )
+Donusum Endeksi = DIVIDE ( [Donusum %], [Genel Donusum %] )
